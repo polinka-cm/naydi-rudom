@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172554">
+  <title>НАЙДИ РЯДОМ — каталог компаний и специалистов</title>
+  <meta name="description" content="Каталог компаний и специалистов рядом с вами.">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--navy:#172554;--blue:#2563eb;--sky:#eff6ff;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--bg:#f8fafc;--green:#15803d;--red:#b91c1c}
+    *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    header{background:var(--navy);color:#fff;padding:18px 16px;position:sticky;top:0;z-index:5;box-shadow:0 3px 14px #0f172a22}
+    .head{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    .brand{font-size:21px;font-weight:850;letter-spacing:.3px}.brand span{color:#93c5fd}
+    button,.btn{border:0;border-radius:11px;padding:11px 15px;font-weight:700;font-size:14px;cursor:pointer;background:var(--blue);color:#fff}
+    button.secondary,.btn.secondary{background:#e2e8f0;color:#1e293b}button.danger{background:#fee2e2;color:#991b1b}button.success{background:#dcfce7;color:#166534}
+    button:disabled{opacity:.55;cursor:wait}.head button{background:#fff;color:var(--navy)}
+    main{max-width:1100px;margin:26px auto;padding:0 16px 60px}
+    .hero{background:linear-gradient(130deg,#dbeafe,#f8fafc);padding:26px;border-radius:20px;margin-bottom:22px}
+    h1{font-size:clamp(25px,4vw,36px);margin:0 0 8px;color:var(--navy)}h2{font-size:22px;margin:0 0 14px}h3{margin:0 0 8px}
+    p{line-height:1.5}.muted{color:var(--muted)}.small{font-size:13px}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;margin:18px 0}
+    input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+    textarea{min-height:100px;resize:vertical}label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:15px}
+    .card,.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 15px #0f172a08}
+    .tag{display:inline-block;background:var(--sky);color:#1d4ed8;padding:5px 9px;border-radius:99px;font-size:12px;font-weight:750;margin:0 0 10px}
+    .company-name{font-size:19px;font-weight:800;margin-bottom:5px}.details{font-size:14px;color:#475569;line-height:1.55;white-space:pre-wrap}
+    .card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.card-actions a{color:var(--blue);font-weight:700;text-decoration:none}
+    .section{margin-top:30px}.hidden{display:none!important}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.tabs button.active{background:var(--navy);color:#fff}
+    .item{border:1px solid var(--line);border-radius:13px;padding:14px;margin:10px 0;background:#fff}
+    .status{font-size:12px;font-weight:800;padding:5px 9px;border-radius:99px;background:#f1f5f9;color:#334155}
+    .status.pending{background:#fef3c7;color:#92400e}.status.approved{background:#dcfce7;color:#166534}.status.rejected{background:#fee2e2;color:#991b1b}
+    .notice{padding:12px 14px;border-radius:12px;background:#eff6ff;color:#1e40af;margin:12px 0}
+    .error{background:#fef2f2;color:#991b1b}.ok{background:#f0fdf4;color:#166534}
+    .modal{position:fixed;inset:0;background:#0f172a99;z-index:20;display:flex;align-items:center;justify-content:center;padding:15px;overflow:auto}
+    .modal-box{background:#fff;border-radius:18px;padding:22px;width:min(560px,100%);max-height:92vh;overflow:auto}
+    .modal-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.close{background:#e2e8f0;color:#0f172a;padding:7px 11px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.full{grid-column:1/-1}
+    footer{text-align:center;color:var(--muted);font-size:13px;padding:25px}
+    @media(max-width:700px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.hero{padding:20px}}
+  </style>
+</head>
+<body>
+<header><div class="head">
+  <div class="brand">НАЙДИ <span>РЯДОМ</span></div>
+  <div class="row"><button id="myCabinetBtn" class="hidden">Личный кабинет</button><button id="authBtn">Войти / Регистрация</button></div>
+</div></header>
+<main>
+  <section class="hero">
+    <h1>Найди нужных специалистов рядом</h1>
+    <p>Каталог компаний и специалистов. Ищите услуги, связывайтесь напрямую и добавляйте свою компанию.</p>
+    <div class="row"><button id="addCompanyTop">Добавить компанию</button><span class="muted small">Публикация после проверки администратором</span></div>
+  </section>
+  <section>
+    <h2>Каталог компаний</h2>
+    <div class="filters">
+      <input id="searchInput" placeholder="Поиск по названию, описанию, адресу…">
+      <input id="cityInput" placeholder="Город">
+      <select id="categoryFilter"><option value="">Все категории</option></select>
+      <button id="searchBtn">Найти</button>
+    </div>
+    <div id="catalogMessage" class="notice hidden"></div>
+    <div id="catalog" class="grid"><div class="muted">Загружаем каталог…</div></div>
+  </section>
+  <section id="dashboard" class="section hidden">
+    <div class="row" style="justify-content:space-between"><h2>Личный кабинет</h2><button class="secondary" id="logoutBtn">Выйти</button></div>
+    <div id="userInfo" class="muted small"></div>
+    <div class="tabs" id="dashboardTabs"></div>
+    <div id="dashboardContent"></div>
+  </section>
+</main>
+<footer>НАЙДИ РЯДОМ · Каталог компаний и специалистов</footer>
+
+<div id="authModal" class="modal hidden"><div class="modal-box">
+  <div class="modal-top"><h2 id="authTitle">Вход</h2><button class="close" data-close="authModal">✕</button></div>
+  <div id="authMessage" class="notice hidden"></div>
+  <label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+  <label>Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 6 символов">
+  <div class="row" style="margin-top:16px"><button id="signInBtn">Войти</button><button id="signUpBtn" class="secondary">Зарегистрироваться</button></div>
+  <p class="small muted">При регистрации может потребоваться подтверждение email. Если письмо не приходит, не создавайте много аккаунтов подряд.</p>
+</div></div>
+
+<div id="companyModal" class="modal hidden"><div class="modal-box">
+  <div class="modal-top"><h2 id="companyModalTitle">Добавить компанию</h2><button class="close" data-close="companyModal">✕</button></div>
+  <div id="companyMessage" class="notice hidden"></div>
+  <form id="companyForm">
+    <div class="form-grid">
+      <div class="full"><label>Название компании / специалиста *</label><input name="name" required maxlength="120"></div>
+      <div><label>Категория *</label><input name="category" required maxlength="80" placeholder="Например, ремонт"></div>
+      <div><label>Город</label><input name="city" maxlength="80"></div>
+      <div class="full"><label>Адрес</label><input name="address" maxlength="180"></div>
+      <div class="full"><label>Описание</label><textarea name="description" maxlength="2000"></textarea></div>
+      <div><label>Телефон</label><input name="phone" type="tel" maxlength="40"></div>
+      <div><label>Сайт</label><input name="website" type="url" placeholder="https://example.ru" maxlength="200"></div>
+    </div>
+    <div class="row" style="margin-top:16px"><button type="submit" id="saveCompanyBtn">Отправить на проверку</button><button type="button" class="secondary" data-close="companyModal">Отмена</button></div>
+  </form>
+</div></div>
+
+<script>
+(() => {
+  const SUPABASE_URL = 'https://bsuzfabvrsmixzobaowd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_z6WCNpXfSoNobxqM0XqTag_Vjo8A6KB';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let currentUser = null, isAdmin = false, editingCompanyId = null, dashboardTab = 'mine', cachedCompanies = [];
+
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const show = id => $(id).classList.remove('hidden');
+  const hide = id => $(id).classList.add('hidden');
+  function message(id, text, type='notice') { const el=$(id); el.textContent=text; el.className='notice '+(type==='error'?'error':type==='ok'?'ok':''); show(id); }
+  function statusLabel(s){return s==='approved'?'Опубликована':s==='rejected'?'Отклонена':'На проверке';}
+  function statusClass(s){return s==='approved'?'approved':s==='rejected'?'rejected':'pending';}
+  function cleanForm(form){const d=Object.fromEntries(new FormData(form).entries()); for(const k in d)d[k]=d[k].trim()||null; return d;}
+  function openModal(id){show(id)} function closeModal(id){hide(id)}
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
+
+  async function loadPublic(){
+    const {data,error}=await db.from('companies').select('id,name,category,description,address,phone,website,city,status,created_at').eq('status','approved').order('created_at',{ascending:false});
+    if(error){$('catalog').innerHTML='<div class="notice error">Не удалось загрузить каталог: '+esc(error.message)+'</div>';return;}
+    cachedCompanies=data||[]; renderCatalog();
+  }
+  function renderCatalog(){
+    const q=$('searchInput').value.trim().toLowerCase(), city=$('cityInput').value.trim().toLowerCase(), cat=$('categoryFilter').value;
+    const cats=[...new Set(cachedCompanies.map(c=>c.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+    const select=$('categoryFilter'), old=select.value;
+    select.innerHTML='<option value="">Все категории</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('');
+    select.value=cats.includes(old)?old:'';
+    const list=cachedCompanies.filter(c=>{
+      const text=[c.name,c.category,c.description,c.address,c.city].join(' ').toLowerCase();
+      return (!q||text.includes(q))&&(!city||String(c.city||'').toLowerCase().includes(city))&&(!cat||c.category===cat);
+    });
+    if(!list.length){$('catalog').innerHTML='<div class="muted">Пока ничего не найдено. Попробуйте изменить запрос.</div>';return;}
+    $('catalog').innerHTML=list.map(c=>`<article class="card">
+      <span class="tag">${esc(c.category)}</span><div class="company-name">${esc(c.name)}</div>
+      <div class="details">${c.city?'<b>Город:</b> '+esc(c.city)+'<br>':''}${c.address?'<b>Адрес:</b> '+esc(c.address)+'<br>':''}${c.description?esc(c.description):''}</div>
+      <div class="card-actions">${c.phone?'<a href="tel:'+esc(c.phone)+'">Позвонить: '+esc(c.phone)+'</a>':''}${c.website?'<a href="'+esc(c.website)+'" target="_blank" rel="noopener">Сайт</a>':''}</div>
+    </article>`).join('');
+  }
+  $('searchBtn').addEventListener('click',renderCatalog); $('searchInput').addEventListener('input',renderCatalog); $('cityInput').addEventListener('input',renderCatalog); $('categoryFilter').addEventListener('change',renderCatalog);
+
+  async function refreshUser(){
+    const {data:{user}}=await db.auth.getUser(); currentUser=user;
+    isAdmin=false;
+    if(user){const {data}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();isAdmin=data?.role==='admin';}
+    $('authBtn').textContent=user?'Аккаунт':'Войти / Регистрация';
+    user?show('myCabinetBtn'):hide('myCabinetBtn');
+    if(!user)hide('dashboard');
+    return user;
+  }
+  $('authBtn').addEventListener('click',()=>{ $('authTitle').textContent='Вход или регистрация'; hide('authMessage'); openModal('authModal'); });
+  $('signInBtn').addEventListener('click',async()=>{
+    const email=$('authEmail').value.trim(),password=$('authPassword').value;
+    const {error}=await db.auth.signInWithPassword({email,password});
+    if(error){message('authMessage',error.message,'error');return;}
+    closeModal('authModal');await refreshUser();await openDashboard();
+  });
+  $('signUpBtn').addEventListener('click',async()=>{
+    const email=$('authEmail').value.trim(),password=$('authPassword').value;
+    if(password.length<6){message('authMessage','Пароль должен содержать минимум 6 символов.','error');return;}
+    const {error}=await db.auth.signUp({email,password});
+    if(error){message('authMessage',error.message,'error');return;}
+    message('authMessage','Регистрация отправлена. Если подтверждение email включено, проверьте почту и перейдите по ссылке.','ok');
+  });
+  $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();await refreshUser();});
+  $('myCabinetBtn').addEventListener('click',openDashboard);
+  $('addCompanyTop').addEventListener('click',async()=>{if(!currentUser){openModal('authModal');message('authMessage','Сначала войдите или зарегистрируйтесь.');return;} editingCompanyId=null;$('companyForm').reset();$('companyModalTitle').textContent='Добавить компанию';$('saveCompanyBtn').textContent='Отправить на проверку';hide('companyMessage');openModal('companyModal');});
+
+  $('companyForm').addEventListener('submit',async e=>{
+    e.preventDefault();if(!currentUser){message('companyMessage','Сначала войдите в аккаунт.','error');return;}
+    const payload=cleanForm(e.currentTarget);$('saveCompanyBtn').disabled=true;
+    let result;
+    if(editingCompanyId){
+      const {error}=await db.from('company_edit_requests').insert({company_id:editingCompanyId,owner_id:currentUser.id,...payload,status:'pending'});
+      result={error};
+    }else{
+      const {error}=await db.from('companies').insert({owner_id:currentUser.id,...payload,status:'pending'});
+      result={error};
+    }
+    $('saveCompanyBtn').disabled=false;
+    if(result.error){message('companyMessage','Не удалось отправить: '+result.error.message,'error');return;}
+    message('companyMessage',editingCompanyId?'Заявка на изменение отправлена администратору.':'Компания отправлена на проверку администратору.','ok');
+    $('companyForm').reset();editingCompanyId=null;
+    setTimeout(()=>{closeModal('companyModal');openDashboard();},1100);
+  });
+
+  async function openDashboard(){
+    if(!currentUser)await refreshUser();if(!currentUser){openModal('authModal');return;}
+    show('dashboard');$('userInfo').textContent='Вы вошли как '+currentUser.email+(isAdmin?' · Администратор':'');
+    const tabs=isAdmin?[['pending','Новые карточки'],['all','Все карточки'],['edits','Заявки на изменения'],['mine','Мои карточки']]:[['mine','Мои карточки'],['myedits','Мои заявки на изменения']];
+    $('dashboardTabs').innerHTML=tabs.map(([id,label])=>`<button class="${dashboardTab===id?'active':''}" data-tab="${id}">${label}</button>`).join('');
+    $('dashboardTabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{dashboardTab=b.dataset.tab;openDashboard();}));
+    await loadDashboardTab();
+    $('dashboard').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  async function loadDashboardTab(){
+    const root=$('dashboardContent');root.innerHTML='<p class="muted">Загружаем…</p>';
+    if(dashboardTab==='edits'||dashboardTab==='myedits'){
+      let query=db.from('company_edit_requests').select('*').order('created_at',{ascending:false});
+      if(!isAdmin)query=query.eq('owner_id',currentUser.id);
+      const {data,error}=await query;
+      if(error){root.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+      if(!data?.length){root.innerHTML='<p class="muted">Заявок пока нет.</p>';return;}
+      root.innerHTML=data.map(r=>`<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(r.name)}</b><span class="status ${statusClass(r.status)}">${statusLabel(r.status)}</span></div><p class="small muted">${esc(r.category)} · ${esc(r.city||'Город не указан')}</p><p>${esc(r.description||'')}</p>${isAdmin&&r.status==='pending'?`<div class="row"><button class="success" data-approve-edit="${r.id}">Одобрить</button><button class="danger" data-reject-edit="${r.id}">Отклонить</button></div>`:''}</div>`).join('');
+      root.querySelectorAll('[data-approve-edit]').forEach(b=>b.addEventListener('click',()=>reviewEdit(b.dataset.approveEdit,true)));
+      root.querySelectorAll('[data-reject-edit]').forEach(b=>b.addEventListener('click',()=>reviewEdit(b.dataset.rejectEdit,false)));
+      return;
+    }
+    let query=db.from('companies').select('*').order('created_at',{ascending:false});
+    if(dashboardTab==='mine'||!isAdmin)query=query.eq('owner_id',currentUser.id);
+    if(dashboardTab==='pending')query=query.eq('status','pending');
+    const {data,error}=await query;
+    if(error){root.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+    if(!data?.length){root.innerHTML='<p class="muted">Карточек пока нет.</p>';return;}
+    root.innerHTML=data.map(c=>{
+      const owner=c.owner_id===currentUser.id;
+      const adminActions=isAdmin&&c.status==='pending'?`<button class="success" data-approve="${c.id}">Опубликовать</button><button class="danger" data-reject="${c.id}">Отклонить</button>`:'';
+      const edit=owner&&c.status==='approved'?`<button class="secondary" data-edit="${c.id}">Предложить изменение</button>`:'';
+      return `<div class="item"><div class="row" style="justify-content:space-between"><b>${esc(c.name)}</b><span class="status ${statusClass(c.status)}">${statusLabel(c.status)}</span></div><p class="small muted">${esc(c.category)} · ${esc(c.city||'Город не указан')}</p><p>${esc(c.description||'')}</p><div class="row">${adminActions}${edit}</div></div>`;
+    }).join('');
+    root.querySelectorAll('[data-approve]').forEach(b=>b.addEventListener('click',()=>setCompanyStatus(b.dataset.approve,'approved')));
+    root.querySelectorAll('[data-reject]').forEach(b=>b.addEventListener('click',()=>setCompanyStatus(b.dataset.reject,'rejected')));
+    root.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>startEdit(b.dataset.edit)));
+  }
+  async function setCompanyStatus(id,status){
+    const {error}=await db.from('companies').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+    if(error){alert('Не удалось изменить статус: '+error.message);return;}await loadDashboardTab();await loadPublic();
+  }
+  async function reviewEdit(id,approve){
+    const {error}=await db.rpc(approve?'approve_company_edit_request':'reject_company_edit_request',{p_request_id:id});
+    if(error){alert('Ошибка: '+error.message);return;}await loadDashboardTab();await loadPublic();
+  }
+  async function startEdit(id){
+    const {data,error}=await db.from('companies').select('*').eq('id',id).single();
+    if(error){alert(error.message);return;}
+    editingCompanyId=id;const f=$('companyForm');
+    for(const k of ['name','category','city','address','description','phone','website'])f.elements[k].value=data[k]||'';
+    $('companyModalTitle').textContent='Предложить изменение карточки';$('saveCompanyBtn').textContent='Отправить заявку';hide('companyMessage');openModal('companyModal');
+  }
+  db.auth.onAuthStateChange(async()=>{await refreshUser();});
+  (async()=>{await refreshUser();await loadPublic();})();
+})();
+</script>
+</body>
+</html>
